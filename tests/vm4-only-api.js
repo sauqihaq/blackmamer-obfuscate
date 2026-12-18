@@ -26,6 +26,8 @@ async function api(route,body){
   assert.ok(ready,logs);
   const home=await(await fetch('http://127.0.0.1:'+port+'/')).json();
   assert.equal(home.engine,'BLACKMAMER Native V4');
+  assert.equal(home.version,require('../package.json').version);
+  assert.equal(home.attribution,'Based on Prometheus by Elias Oelschner, https://github.com/prometheus-lua/Prometheus');
   assert.deepEqual(home.levels,['Minify','Light','Medium','Strong','Maximum']);
   for(const target of ['LuaU','Lua51','LuaJIT','Lua']){
    for(const level of home.levels){

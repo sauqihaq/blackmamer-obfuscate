@@ -48,7 +48,8 @@ registerRuntimeRoutes(app);
 
 app.get('/',(_req,res)=>res.json({
  service:'blackmamer-obfuscator',status:'ok',engine:'BLACKMAMER Native V4',
- version:'4.3.0',vm:'BLACKMAMER nested VM',preset:'NativeV4',presets:Object.keys(PRESETS),
+ version:require('./package.json').version,vm:'BLACKMAMER nested VM',preset:'NativeV4',presets:Object.keys(PRESETS),
+ attribution:'Based on Prometheus by Elias Oelschner, https://github.com/prometheus-lua/Prometheus',
  runtimeVaultAvailable:vaultEnabled,
  levels:[...LEVELS],targets:[...TARGETS.keys()],nativeSealerAvailable:nativeAvailable()
 }));

@@ -1,10 +1,35 @@
 # BLACKMAMER STUDIO — Native V4 Obfuscator
 
-BLACKMAMER Native V4 is the **outer virtual machine** for one-click standalone builds. The production Docker image includes a pinned Prometheus engine. One-click Full Protection uses **all eleven registered Prometheus steps** in a custom profile, then BLACKMAMER Maximum V4 as an outer VM: original Lua/Luau → Prometheus full pipeline → BLACKMAMER Maximum V4 standalone. The API rejects a failure in either stage rather than silently downgrading to a single VM.
+BLACKMAMER compiles Lua 5.1, Luau and LuaJIT programs into scripts that run
+on a custom virtual machine. Use the CLI for local builds or the REST API
+and web interface for the two-stage standalone workflow.
+
+[Website](https://blackmamerstudioobfuscated.netlify.app/) ·
+[Releases](https://github.com/sauqihaq/blackmamer-obfuscate/releases) ·
+[Benchmarks](docs/BENCHMARKS.md) · [Contributing](CONTRIBUTING.md) ·
+[Security and responsible use](SECURITY.md) · [MIT license](LICENSE)
 
 **Based on Prometheus by Elias Oelschner, https://github.com/prometheus-lua/Prometheus**
 
-Prometheus is licensed separately; its LICENSE is included in the runtime image. Its revision is pinned to `a98c50165f2a53f6d765a82eee60dfea53803445`. Generated output does not require Prometheus notices, but the web UI and these docs retain attribution.
+The one-click standalone service uses a modified Prometheus build followed
+by BLACKMAMER Maximum V4. See [third-party notices](THIRD_PARTY_NOTICES.md)
+for its separate license, version and modifications.
+
+## Try the local CLI
+
+With Node.js 22 and Lua 5.1 on your path, run this example from the repository
+root in a fresh checkout. It uses the V4 compiler locally without uploading
+source or requiring a hosted account.
+
+```bash
+printf 'print(6 * 7)\n' > example.lua
+node cli.js --preset=balanced --target=Lua51 --out=example.protected.lua example.lua
+lua5.1 example.protected.lua
+```
+
+The expected output is `42`. The CLI refuses to overwrite an existing output
+file. For the two-stage service, see [local setup](CONTRIBUTING.md#test-the-two-stage-api)
+and the [API example](#example-api-request).
 
 ## Supported runtime targets
 
@@ -44,8 +69,8 @@ AntiTamper, ConstantArray, WrapInFunction, Cff (excluding generated VM internals
 NumbersToExpressions, and WatermarkCheck. The final standalone script may be
 1–3 MB or larger and startup may take seconds; production Roblox gameplay
 performance and complex-script compatibility are not guaranteed. One-click UI refuses
-stale backends that cannot confirm both VMs. Remote Vault and other
-advanced API profiles remain independent, to preserve existing setups.
+stale backends that cannot confirm both VMs. Server Vault and other
+advanced API profiles use separate execution paths.
 
 ## One-click website: Maximum V4 for Roblox Script / LocalScript / ModuleScript
 
@@ -53,8 +78,8 @@ Paste or upload a source file and press **Obfuscate Script**. The default
 `LuaU` output is a standalone single-file chunk that can be pasted into a
 Roblox **Script**, **LocalScript**, or **ModuleScript**. The one-click compiler first applies all eleven Prometheus steps, then
 automatically enables Maximum V4, seven independent VM engines, AST string
-protection, integrity checks, and standalone function encryption. No user
-selection for client/server placement, license, or key provider is required.
+protection, integrity checks, and standalone function encryption. Standalone mode needs no external key provider. A hosted deployment may
+require a service license key.
 The output's *actual execution permissions and runtime behavior* still depend
 on its original Roblox placement and API calls; obfuscation does not turn a
 client script into a server script or guarantee arbitrary Lua syntax support.
@@ -62,8 +87,8 @@ client script into a server script or guarantee arbitrary Lua syntax support.
 The **optional, collapsed advanced runtime selector** provides Lua 5.1
 and LuaJIT output for users who need those interpreters. It cannot produce
 one universal LuaU/Lua51/LuaJIT file: the interpreters require separate VM
-adapters. The existing advanced API and server vault remain available to
-integrators, but are intentionally not part of the single-click website.
+adapters. The website also offers an optional Server Vault mode for authenticated
+Roblox server deployments.
 
 **Security limit:** a client who can execute a LocalScript can recover its
 standalone decrypt material. Maximum V4 raises the cost of static analysis
@@ -124,7 +149,7 @@ For a commercially licensed deployment, provide the `X-License-Key` header if `L
 
 Function encryption modes: `off`, `standalone`, `external`, `external-full`. **external-full encrypts the entry point as well**, and therefore needs a host-side key provider before the generated chunk starts executing. The standalone decrypt key is necessarily reconstructible from the output; **external** keeps keys out of the generated script and requires a trusted host provider. On Roblox, use a server-only `ServerScriptService/BlackmamerKeyProvider` ModuleScript. For vanilla Lua 5.1/LuaJIT, define `BLACKMAMER_KEY_PROVIDER(id)` in the host environment before running the obfuscated output. See [Auto Function Encryption](docs/AUTO_FUNCTION_ENCRYPTION.md).
 
-## Named V4 presets and CLI (development branch)
+## Named V4 presets and CLI
 
 These are additive to the legacy `NativeV4` API preset. Each selected preset has fixed protection options so callers cannot silently downgrade it.
 
@@ -243,24 +268,35 @@ Run `node tests/vm4-lua51.js` with Lua 5.1 and LuaJIT installed: the suite instr
 
 ## Run and test
 
+Follow [the contributor guide](CONTRIBUTING.md) to install the pinned
+preprocessor, build the C++17 sealer and run API and compatibility tests.
+For a local Docker service, run the commands below and open
+[the health endpoint](http://127.0.0.1:10000/api/health).
+
 ```bash
-npm install
-node server.js
-node tests/vm4-only-api.js
-# Install official Lua 5.1 and LuaJIT runtimes:
-node tests/vm4-lua51.js
-# With official Luau CLI available:
-LUAU_BIN=luau node tests/vm4-luau.js
-LUAU_BIN=luau node tests/vm4-external-luau.js
+docker build -t blackmamer-v4 .
+docker run --rm -p 127.0.0.1:10000:10000 blackmamer-v4
 ```
 
-The Docker deployment compiles a native C++17 sealer at build time and uses it on the backend. The generated scripts execute only Lua/Luau; they do **not** depend on C++ binaries.
+The native sealer runs on the build host. Generated scripts require only
+the selected Lua or Luau runtime and any APIs used by the original program.
 
-## Independent implementation and attribution
+[Benchmark results and raw data](docs/BENCHMARKS.md) cover 30 preprocessing
+runs with output checks. To document a real integration or evaluation,
+[share a usage report](https://github.com/sauqihaq/blackmamer-obfuscate/issues/new?template=usage.yml).
 
-This V4 implementation contains independent BLACKMAMER AST and bytecode passes, custom VM interpreter, and C++ sealer. It does not copy, import, bundle, wrap, or invoke the Prometheus software. Taking general compiler ideas such as dead-code injection or control-flow flattening is distinct from incorporating upstream licensed source code. **If Prometheus code is actually copied or used in a future release, its repository's custom license contains mandatory attribution conditions and those must be followed.**
+## Licensing and attribution
 
-Older compiler files are retained in Git history for migration/debugging, but the production Docker container serves only V4.
+The [MIT license](LICENSE) covers original BLACKMAMER source in this
+repository, including the commercial access and Server Vault modules.
+Access to a hosted instance, its quotas, credentials and support are
+managed separately by the service operator.
+
+Prometheus retains its [own license](THIRD_PARTY_NOTICES.md). The Docker
+image includes the pinned source and its license. The local V4 CLI and
+Server Vault skip the Prometheus preprocessor. The generated-output
+exception in the Prometheus license applies to generated artifacts.
+Keep the required credit visible when hosting the service.
 
 ## Security reality
 

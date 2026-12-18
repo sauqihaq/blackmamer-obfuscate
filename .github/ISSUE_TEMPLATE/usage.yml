@@ -1,0 +1,46 @@
+name: Share a project using BLACKMAMER
+description: Document a real integration or evaluation with a public reference.
+title: "[Usage] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Omit private scripts, credentials, personal data and customer details.
+        For security issues, use [private reporting](https://github.com/sauqihaq/blackmamer-obfuscate/security/advisories/new).
+  - type: input
+    id: project
+    attributes:
+      label: Public project, demo or integration URL
+      description: Link to evidence you have permission to share.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Local evaluation
+        - Prototype
+        - Production deployment
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: BLACKMAMER version, interface and runtime
+      placeholder: v4.3.0, CLI, Lua 5.1
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What did you use it for and what happened?
+      description: Describe your role, what worked and any limitations.
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Optional permission
+      options:
+        - label: The maintainer may cite this public report and project link in documentation and open-source program applications.

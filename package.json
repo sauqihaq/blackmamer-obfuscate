@@ -1,7 +1,10 @@
 {
   "name": "blackmamer-obfuscate",
-  "version": "1.0.0",
-  "description": "Independent BLACKMAMER Native V4 VM obfuscator for Lua 5.1, LuaJIT and Luau",
+  "version": "4.3.0",
+  "description": "BLACKMAMER Native V4 compiler and source code protection toolkit for Lua 5.1, Luau and LuaJIT",
+  "license": "MIT",
+  "homepage": "https://blackmamerstudioobfuscated.netlify.app/",
+  "repository": "github:sauqihaq/blackmamer-obfuscate",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -11,6 +14,7 @@
     "test:lua51": "node tests/vm4-lua51.js",
     "obfuscate": "node cli.js",
     "test:differential": "node tests/vm4-differential-50.js",
+    "benchmark:prometheus": "node tests/prometheus-compiler-benchmark.js",
     "test:presets": "node tests/vm4-presets.js",
     "test:standalone-chain": "node tests/vm4-chained-cells.js"
   },
